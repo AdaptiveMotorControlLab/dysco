@@ -24,23 +24,6 @@ for (const button of themeButtons) {
   });
 }
 
-const evidenceText = {
-  decoding: "For a quadratic readout, adding the learned field to the neural state raises held-out single-trial velocity R² from 0.545 to 0.649. With a linear readout, it rises from 0.267 to 0.402.",
-  rotation: "A two-dimensional plane in the six-dimensional neural state rotates at 0.83 Hz. The off-diagonal coefficients −4.67 and +5.59 drive the rotation.",
-  views: "Under resampled Gaussian noise, going from one to four views raises mean Lorenz field recovery from 0.748 to 0.828. The curves summarize peak validation scores across three fits.",
-  baselines: "The largest advantage in vector-field recovery appears under Poisson observations. Compare outlined state scores and filled field scores across DCL, SINDy-AE, RP-GSSM and DYSCO."
-};
-function showEvidence(key) {
-  document.getElementById("result-text").textContent = evidenceText[key];
-  for (const item of document.querySelectorAll("[data-evidence]")) item.hidden = item.dataset.evidence !== key;
-  for (const button of document.querySelectorAll("[data-result]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.result === key));
-  }
-}
-for (const b of document.querySelectorAll("[data-result]")) b.addEventListener("click", () => showEvidence(b.dataset.result));
-document.getElementById("result-choices").hidden = false;
-showEvidence("decoding");
-
 const copy = document.getElementById("copy");
 if (navigator.clipboard) {
   copy.hidden = false;

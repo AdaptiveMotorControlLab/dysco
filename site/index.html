@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0c16">
   <title>DYSCO · Extracting Governing Equations from Latent Dynamics</title>
-  <meta name="description" content="Watch DYSCO recover hidden dynamics from noisy views. Play back four synthetic systems and follow a motor-cortex recording into a decoded reach.">
+  <meta name="description" content="Explore how DYSCO learns equations from noisy views, follow a decoded reach, and compare recovered dynamics against known systems and baselines.">
   <link rel="icon" href="assets/dysco-icon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/LibertinusSerif-Regular.woff" as="font" type="font/woff" crossorigin>
   <script>try { if (localStorage.getItem("dysco-theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
@@ -17,7 +17,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar"><div class="wrap bar-inner">
     <a class="brand" href="#main" aria-label="DYSCO home"><img src="assets/dysco-icon.svg" alt="" width="47" height="47"><span>DYSCO</span></a>
-    <nav aria-label="Project"><a href="#neural">Motor cortex</a><a href="#systems">Systems</a><a href="#method">Method</a><a href="#code">Code</a></nav>
+    <nav aria-label="Project"><a href="#method">Method</a><a href="#results">Results</a><a href="#code">Code</a><a href="#cite">Cite</a></nav>
     <div class="themes" role="group" aria-label="Color theme" hidden><button data-theme-choice="light" aria-pressed="false">Light</button><button data-theme-choice="dark" aria-pressed="true">Dark</button></div>
   </div></header>
   <main id="main">
@@ -38,7 +38,13 @@
           <div class="reach-options"><label>Reach <select id="reach" aria-label="Recorded reach"></select></label><label><input id="flow" type="checkbox" checked> Learned flow</label></div>
           <div class="motor-stage">
             <figure><figcaption>Neural state</figcaption><canvas id="population" role="img" aria-label="Projected neural trajectories for 108 reach conditions and the selected held-out trial"></canvas></figure>
-            <figure><figcaption>Hand path</figcaption><canvas id="hand" role="img" aria-label="Measured and decoded hand paths in centimeters, from a common origin"></canvas><div class="line-key"><span>Measured</span><span>Decoded</span></div></figure>
+            <div class="motor-aside">
+              <figure class="direction-key">
+                <figcaption>Reach direction</figcaption>
+                <canvas id="reach-wheel" role="img" aria-label="Reach directions in degrees, increasing counterclockwise from the right"></canvas>
+              </figure>
+              <figure><figcaption>Hand path</figcaption><canvas id="hand" role="img" aria-label="Measured and decoded hand paths in centimeters, from a common origin"></canvas><div class="line-key"><span>Measured</span><span>Decoded</span></div></figure>
+            </div>
           </div>
           <div class="player" id="motor-player" hidden>
             <button type="button" class="play" aria-label="Play reach">Play</button>
@@ -46,61 +52,98 @@
             <output></output>
           </div>
         </div>
-        <p class="figure-note">Colors mark reach direction across 108 conditions. The highlighted neural trace and both hand paths follow the selected trial. The decoder predicts hand velocity 100 ms ahead.</p>
+        <p class="figure-note">Each color marks a reach direction across 108 conditions. The dot on the wheel, highlighted neural trace, and hand paths follow the selected trial. The decoder predicts hand velocity 100 ms ahead.</p>
       </section>
     </div>
 
+    <section id="method" class="chapter"><div class="wrap split method-layout">
+      <div class="section-copy">
+        <p class="kicker">Method</p>
+        <h2>Learn a field that brings two views together</h2>
+        <p>Start with noisy recordings of the same process on a shared clock. A single encoder maps each recording into latent coordinates.</p>
+        <p>The <strong class="anchor-ink">earlier state</strong> moves forward under the learned field. The <strong class="positive-ink">later state</strong> moves backward. At their common reference time, the contrastive loss pulls the pair together and separates states from <strong class="negative-ink">mismatched times</strong>.</p>
+        <p>Fitting the encoder and field together gives an equation for each latent coordinate. Under the paper’s assumptions, a single affine change of coordinates relates the learned state and dynamics to the underlying system.</p>
+      </div>
+      <figure class="method-diagram">
+        <picture>
+          <source data-dark media="all" srcset="assets/dark/paired-views.webp">
+          <img src="assets/light/paired-views.webp" alt="Repeated observations pass through a shared encoder. Cyan and pink trajectories are integrated to the same time, with a mismatched sample in gold." width="1350" height="1108" loading="lazy" decoding="async">
+        </picture>
+        <figcaption><a class="full-figure" href="assets/dark/paired-views.webp" data-dark-href="assets/dark/paired-views.webp" data-light-href="assets/light/paired-views.webp">Enlarge method diagram</a></figcaption>
+      </figure>
+    </div></section>
+
     <section id="systems" class="chapter"><div class="wrap">
-      <div class="section-intro"><div><p class="kicker">Synthetic systems</p><h2>Compare true and recovered dynamics</h2></div><p>Play the same time interval in the true state and the state inferred from noisy observations. Both plots share coordinates and scale.</p></div>
-      <div class="instrument synth">
-        <div class="instrument-head"><h3 id="system-name">Lorenz attractor</h3><label id="system-label" hidden>System <select id="system"><option value="lorenz">Lorenz</option><option value="winner-take-all">Winner-take-all</option><option value="duffing">Duffing</option><option value="double-well">Double well</option></select></label></div>
-        <div id="system-still"><picture><source data-dark srcset="assets/dark/phase-portraits.webp" media="all"><img src="assets/phase-portraits.webp" alt="Published ground-truth and aligned DYSCO phase portraits for four dynamical systems" decoding="async"></picture></div>
-        <div class="system-stage" id="system-live" hidden>
-          <figure><figcaption><i class="swatch cyan"></i>Ground truth</figcaption><canvas id="truth" role="img" aria-label="Ground-truth state trajectory"></canvas></figure>
-          <figure><figcaption><i class="swatch pink"></i>DYSCO estimate</figcaption><canvas id="estimate" role="img" aria-label="Affine-aligned encoded state trajectory"></canvas></figure>
-        </div>
-        <div class="player" id="system-player" hidden>
-            <button type="button" class="play" aria-label="Play system trajectory">Play</button>
-            <input type="range" min="0" max="100" value="100" aria-label="System trajectory time">
-            <output></output>
+      <header class="section-copy result-heading" id="results">
+        <p class="kicker">Synthetic results</p>
+        <h2>Recovery on known systems</h2>
+      </header>
+      <div class="result-columns">
+        <figure class="result-figure portraits">
+          <figcaption>
+            <h3>Recovered phase portraits</h3>
+            <p>Ground truth is above, with the affine-aligned DYSCO reconstruction below. All four systems were observed through Poisson noise. Color indicates the strength of external forcing.</p>
+          </figcaption>
+          <div class="portrait-grid">
+            <div class="portrait"><h4>Lorenz</h4>
+              <picture>
+                <source data-dark media="all" srcset="assets/dark/lorenz-pair.webp">
+                <img src="assets/light/lorenz-pair.webp" alt="Lorenz phase portraits, ground truth above and DYSCO reconstruction below" width="488" height="806" loading="lazy" decoding="async">
+              </picture>
+            </div>
+            <div class="portrait"><h4>Winner-take-all</h4>
+              <picture>
+                <source data-dark media="all" srcset="assets/dark/winner-take-all-pair.webp">
+                <img src="assets/light/winner-take-all-pair.webp" alt="Winner-take-all phase portraits, ground truth above and DYSCO reconstruction below" width="488" height="806" loading="lazy" decoding="async">
+              </picture>
+            </div>
+            <div class="portrait"><h4>Duffing</h4>
+              <picture>
+                <source data-dark media="all" srcset="assets/dark/duffing-pair.webp">
+                <img src="assets/light/duffing-pair.webp" alt="Duffing phase portraits, ground truth above and DYSCO reconstruction below" width="488" height="806" loading="lazy" decoding="async">
+              </picture>
+            </div>
+            <div class="portrait"><h4>Double well</h4>
+              <picture>
+                <source data-dark media="all" srcset="assets/dark/double-well-pair.webp">
+                <img src="assets/light/double-well-pair.webp" alt="Double well phase portraits, ground truth above and DYSCO reconstruction below" width="488" height="806" loading="lazy" decoding="async">
+              </picture>
+            </div>
           </div>
-        <div class="figure-bottom"><p id="system-caption">Poisson observations · affine-aligned state estimates.</p><a href="assets/dark/phase-portraits.webp" data-dark-href="assets/dark/phase-portraits.webp" data-light-href="assets/phase-portraits.webp">Published portraits</a></div>
-      </div>
-      <details><summary>How the animations were made</summary><p>Each clip follows a validation trajectory from an archived Poisson experiment. We encoded four independent observations per time point, averaged their state estimates, and fit the affine coordinate map on training trajectories. Playback shows 480 time samples per system. The published portraits link opens the original paper comparison.</p></details>
-    </div></section>
-
-    <section id="method" class="chapter"><div class="wrap split">
-      <div class="section-copy"><p class="kicker">The method</p><h2>Meet at the same time</h2><p>Two reaches in the same condition can look different in the spike trains. Follow a pair from the recordings into the learned field.</p>
-        <div id="steps" class="choices" role="group" aria-label="Method stage" hidden><button data-step="0" aria-pressed="true">Observe</button><button data-step="1" aria-pressed="false">Encode</button><button data-step="2" aria-pressed="false">Roll to match</button></div>
-        <p id="step-text" class="explain">The cyan and pink traces come from two repetitions of one reach. Both share a clock aligned to movement onset.</p>
-        <details><summary>Which equations does DYSCO learn?</summary><p>The encoder and the coefficients of a vector field are fit jointly. A polynomial library gives one equation per latent dimension, with an optional linear term for observed inputs. Under the paper’s assumptions, one affine change of coordinates relates the learned state and field to the underlying system.</p></details>
-      </div>
-      <div class="instrument method-plot">
-        <div class="instrument-head"><h3 id="step-title">Two views of one reach</h3><a href="assets/dark/paired-views.webp" data-dark-href="assets/dark/paired-views.webp" data-light-href="assets/light/paired-views.webp">Method figure</a></div>
-        <div id="method-still"><picture><source data-dark srcset="assets/dark/paired-views.webp" media="all"><img src="assets/light/paired-views.webp" alt="A shared encoder and forward and backward rollouts for a pair of aligned trials" decoding="async"></picture></div>
-        <canvas id="pair" role="img" aria-label="Paired trials through observation, encoding and integration to a shared reference time" hidden></canvas>
-        <div class="player" id="method-player" hidden>
-            <button type="button" class="play" aria-label="Play paired rollout">Play</button>
-            <input type="range" min="0" max="100" value="100" aria-label="Paired rollout progress">
-            <output></output>
-          </div>
-      </div>
-    </div></section>
-
-    <section id="results" class="chapter"><div class="wrap split">
-      <div class="section-copy"><p class="kicker">Results</p><h2>What does the field add?</h2><p id="result-text">For a quadratic readout, adding the learned field to the neural state raises held-out single-trial velocity R² from 0.545 to 0.649.</p>
-        <div class="choices vertical" role="group" aria-label="Result to inspect" id="result-choices" hidden><button data-result="decoding" aria-pressed="true">Velocity decoding</button><button data-result="rotation" aria-pressed="false">Rotation</button><button data-result="views" aria-pressed="false">Number of views</button><button data-result="baselines" aria-pressed="false">Baseline comparison</button></div>
-      </div>
-      <div class="instrument evidence">
-        <figure data-evidence="decoding"><div class="instrument-head"><h3>Velocity decoding</h3><a href="assets/dark/neural-summary.webp" data-dark-href="assets/dark/neural-summary.webp" data-light-href="assets/light/neural-summary.webp">Full figure</a></div><picture><source data-dark srcset="assets/dark/rotation-decoding.webp" media="all"><img src="assets/light/rotation-decoding.webp" alt="Rotation scores and held-out hand velocity decoding at a 100 ms lag" decoding="async"></picture></figure>
-        <figure data-evidence="rotation"><div class="instrument-head"><h3>The fitted rotating plane</h3><a href="assets/dark/rotating-plane.webp" data-dark-href="assets/dark/rotating-plane.webp" data-light-href="assets/light/rotating-plane.webp">Full figure</a></div><picture><source data-dark srcset="assets/dark/rotating-plane.webp" media="all"><img src="assets/light/rotating-plane.webp" alt="Learned field coefficients and the fitted two-dimensional rotation block" decoding="async"></picture></figure>
-        <figure data-evidence="views"><div class="instrument-head"><h3>State and field recovery</h3><a href="assets/dark/views-ablation.webp" data-dark-href="assets/dark/views-ablation.webp" data-light-href="assets/light/views-ablation.webp">Full figure</a></div><picture><source data-dark srcset="assets/dark/views-ablation.webp" media="all"><img src="assets/light/views-ablation.webp" alt="State and vector-field recovery for one, two, four, and eight views with fixed or resampled observation noise" decoding="async"></picture>
-          <details class="scores"><summary>Read the mean recovery scores</summary>
-            <table><caption>Lorenz · Gaussian observations · three fits per condition</caption>
-              <thead><tr><th rowspan="2" scope="col">Views</th><th colspan="2" scope="colgroup">Resampled noise</th><th colspan="2" scope="colgroup">Fixed noise</th></tr><tr><th scope="col">State R²</th><th scope="col">Field R²</th><th scope="col">State R²</th><th scope="col">Field R²</th></tr></thead>
-              <tbody><tr><th scope="row">1</th><td>0.925</td><td>0.748</td><td>0.923</td><td>0.749</td></tr><tr><th scope="row">2</th><td>0.935</td><td>0.759</td><td>0.935</td><td>0.757</td></tr><tr><th scope="row">4</th><td>0.956</td><td>0.828</td><td>0.941</td><td>0.771</td></tr><tr><th scope="row">8</th><td>0.959</td><td>0.829</td><td>0.958</td><td>0.832</td></tr></tbody>
-            </table></details></figure>
-        <figure data-evidence="baselines"><div class="instrument-head"><h3>Gaussian and Poisson observations</h3><a href="assets/dark/baselines.webp" data-dark-href="assets/dark/baselines.webp" data-light-href="assets/light/baselines.webp">Full figure</a></div><picture><source data-dark srcset="assets/dark/baselines.webp" media="all"><img src="assets/light/baselines.webp" alt="State and field recovery for four methods under Gaussian and Poisson observations" decoding="async"></picture></figure>
+          <a class="full-figure" href="assets/dark/phase-portraits.webp" data-dark-href="assets/dark/phase-portraits.webp" data-light-href="assets/phase-portraits.webp">Full phase-portrait figure</a>
+        </figure>
+        <figure class="result-figure benchmarks">
+          <figcaption>
+            <h3>Comparison with baselines</h3>
+            <p>Outlines show state recovery (R²). Fills show vector-field recovery (dynR²). Bars give means across available runs, and whiskers show standard errors.</p>
+          </figcaption>
+          <ul class="method-key" aria-label="Methods in left-to-right bar order">
+            <li class="dcl">DCL</li><li class="sindy">SINDy-AE</li><li class="rpgssm">RP-GSSM</li><li class="dysco">DYSCO</li>
+          </ul>
+          <h4>Gaussian observations</h4>
+          <picture>
+            <source data-dark media="all" srcset="assets/dark/baseline-gaussian.webp">
+            <img src="assets/light/baseline-gaussian.webp" alt="Gaussian comparison for Lorenz and Stuart–Landau with one and four views. Bars run from DCL through DYSCO in legend order." width="854" height="335" loading="lazy" decoding="async">
+          </picture>
+          <h4>Poisson observations</h4>
+          <picture>
+            <source data-dark media="all" srcset="assets/dark/baseline-poisson.webp">
+            <img src="assets/light/baseline-poisson.webp" alt="Poisson comparison for Lorenz and Stuart–Landau with one and four views. On four-view Lorenz, mean field recovery is 0.839 for DYSCO and 0.249 for SINDy-AE." width="854" height="335" loading="lazy" decoding="async">
+          </picture>
+          <p class="plot-note">Arrows mark zero field scores after clipping negative values to zero for each run.</p>
+          <a class="full-figure" href="assets/dark/baselines.webp" data-dark-href="assets/dark/baselines.webp" data-light-href="assets/light/baselines.webp">Full baseline figure</a>
+        </figure>
+        <figure class="result-figure ablation">
+          <figcaption>
+            <h3>What do extra views buy?</h3>
+            <p>With resampled Gaussian noise, increasing from one to four views raises mean Lorenz field recovery from 0.748 to 0.828. Each point summarizes three fits.</p>
+          </figcaption>
+          <picture>
+            <source data-dark media="all" srcset="assets/dark/views-ablation.webp">
+            <img src="assets/light/views-ablation.webp" alt="Lorenz latent-state and vector-field recovery for one, two, four and eight views under resampled and fixed observation noise." width="1250" height="383" loading="lazy" decoding="async">
+          </picture>
+          <a class="full-figure" href="assets/dark/views-ablation.webp" data-dark-href="assets/dark/views-ablation.webp" data-light-href="assets/light/views-ablation.webp">Enlarge view comparison</a>
+        </figure>
       </div>
     </div></section>
 
@@ -108,21 +151,24 @@
       <div class="section-copy"><p class="kicker">Python</p><h2>Fit your own recordings</h2><p>Stack synchronized repetitions as <code>(view, time, feature)</code>. Set the time between samples and the number of latent coordinates.</p>
         <div class="actions"><a class="primary" href="https://github.com/AdaptiveMotorControlLab/dysco#installation">Install DYSCO</a><a href="https://github.com/AdaptiveMotorControlLab/dysco/blob/main/examples/oscillator.py">Oscillator example</a><a href="https://github.com/AdaptiveMotorControlLab/dysco/blob/main/examples/controlled.py">Observed inputs</a></div>
       </div>
-      <pre><code>from dysco import fit
+      <pre><code class="language-python"><span class="py-keyword">from</span> dysco <span class="py-keyword">import</span> fit
 
-model = fit(views, dt=0.05, latent_dim=2)
-z = model.encode(views[0])
-forecast = model.rollout(z[0], steps=10)
-print(*model.equations(), sep="\n")</code></pre>
+model = <span class="py-call">fit</span>(views, dt=<span class="py-number">0.05</span>, latent_dim=<span class="py-number">2</span>)
+z = model.<span class="py-call">encode</span>(views[<span class="py-number">0</span>])
+forecast = model.<span class="py-call">rollout</span>(z[<span class="py-number">0</span>], steps=<span class="py-number">10</span>)
+<span class="py-call">print</span>(*model.<span class="py-call">equations</span>(), sep=<span class="py-string">&quot;\n&quot;</span>)</code></pre>
     </div></section>
-    <section id="cite" class="chapter cite"><div class="wrap"><details><summary>Cite the paper</summary><button id="copy" hidden>Copy BibTeX</button><pre><code id="bibtex">@inproceedings{muratore2026dysco,
+    <section id="cite" class="chapter cite"><div class="wrap split">
+      <div class="section-copy"><h2>Cite the paper</h2><p>Paolo Muratore and Mackenzie Weygandt Mathis. <em>Extracting Governing Equations from Latent Dynamics via Multi-View Contrastive Learning.</em> NeurIPS, 2026.</p></div>
+      <div class="citation"><div class="citation-head"><h3>BibTeX</h3><button type="button" id="copy" hidden>Copy BibTeX</button></div><pre><code id="bibtex">@inproceedings{muratore2026dysco,
   author = {Muratore, Paolo and Mathis, Mackenzie Weygandt},
   title = {Extracting Governing Equations from Latent Dynamics
            via Multi-View Contrastive Learning},
   booktitle = {Advances in Neural Information Processing Systems},
   year = {2026},
   url = {https://arxiv.org/abs/2606.13260}
-}</code></pre><span id="copy-status" class="sr" role="status"></span></details></div></section>
+}</code></pre><span id="copy-status" class="sr" role="status"></span></div>
+    </div></section>
   </main>
   <footer><div class="wrap"><a class="brand" href="#main">DYSCO</a><span>EPFL · NeurIPS 2026</span><a href="https://github.com/AdaptiveMotorControlLab/CEBRA/pull/317">CEBRA draft PR</a><a href="https://github.com/AdaptiveMotorControlLab">Adaptive Motor Control Lab</a></div></footer>
 </body></html>
