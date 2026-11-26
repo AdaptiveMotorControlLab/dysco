@@ -6,7 +6,7 @@ Paolo Muratore and Mackenzie Weygandt Mathis · EPFL · NeurIPS 2026
 
 DYSCO learns a shared encoder and a continuous-time vector field from multiple noisy observations of the same trajectory. Fit it to synchronized recordings, encode a new trial, forecast in latent space, and inspect the fitted differential equations. The equations are expressed in learned coordinates. Under the paper’s assumptions, an affine change of coordinates relates them to the underlying system.
 
-[Project page](https://adaptivemotorcontrollab.github.io/dysco/) · [Paper on arXiv](https://arxiv.org/abs/2606.13260) · [Runnable examples](examples)
+[Project page](https://adaptivemotorcontrollab.github.io/dysco/) · [NeurIPS poster](https://neurips.cc/virtual/2026/loc/sydney/poster/155982) · [Paper on arXiv](https://arxiv.org/abs/2606.13260) · [Runnable examples](examples)
 
 ![Ground-truth phase portraits above their affine-aligned DYSCO reconstructions for Lorenz, winner-take-all, Duffing and double-well systems.](site/assets/phase-portraits.webp)
 
