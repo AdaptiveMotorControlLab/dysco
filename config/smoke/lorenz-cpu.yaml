@@ -1,0 +1,176 @@
+# Tiny CPU-only functional check. This config is not intended for paper-scale
+# reproduction; it exists to verify that the package installs and runs.
+dt: &dt 0.01
+seed: &seed 42
+seq_len: &seq_len 4
+pad_len: &pad_len 2
+latent_dim: &latent_dim 3
+visible_dim: &visible_dim 8
+
+dataset:
+  root_dir: data/smoke/lorenz
+  recompute: true
+  sys_config:
+    name: lorenz
+    rho: 28.0
+    beta: 2.667
+    sigma: 10.0
+  data_config:
+    train:
+      traj:
+        pattern: train/*.pt
+        seq_len: *seq_len
+        pad_len: *pad_len
+      generate:
+        dt: *dt
+        x0:
+          - [1.0, 1.0, 1.0]
+        num_steps: 64
+        warmup: 8
+        odeint_kw:
+          method: rk4
+      loader:
+        shuffle: true
+        drop_last: false
+        pin_memory: false
+        batch_size: 8
+        persistent_workers: false
+        num_workers: 0
+    val:
+      traj:
+        pattern: val/*.pt
+        seq_len: *seq_len
+        pad_len: *pad_len
+      generate:
+        dt: *dt
+        x0:
+          - [1.0, -1.0, 1.0]
+        num_steps: 32
+        warmup: 8
+        odeint_kw:
+          method: rk4
+      loader:
+        shuffle: false
+        drop_last: false
+        pin_memory: false
+        batch_size: 8
+        persistent_workers: false
+        num_workers: 0
+
+observer:
+  delay_embedding:
+    enabled: false
+    window_size: 1
+    num_samples: 1
+  mixing_function:
+    name: mlp
+    inp_dim: *latent_dim
+    out_dim: *visible_dim
+    num_samp: 8
+    hid_dim:
+      - 8
+    use_bias: true
+  measurement_model:
+    name: gaussian
+    sigma: 0.05
+    inp_dim: *visible_dim
+    noise_mode: annealed
+    num_views: 2
+    standardize: true
+
+encoder:
+  name: mlp
+  inp_dim: auto
+  out_dim: *latent_dim
+  activation: GELU
+  use_bias: true
+  input_norm: gaussian-norm
+  transform: id
+  normalize: true
+  smoothing: *pad_len
+  hid_dim:
+    - 16
+
+decoder:
+  name: none
+  inp_dim: *latent_dim
+  out_dim: *visible_dim
+
+basis:
+  polynomial:
+    n_dim: *latent_dim
+    order: 2
+    use_l0: false
+    bias: true
+    lat_dim: 8
+    hid_dim:
+      - 16
+
+potential:
+  name: none
+  inp_dim: *latent_dim
+
+dysco:
+  dt: *dt
+  seq_len: *seq_len
+  learning_rate: 1e-4
+  weight_decay: 1e-4
+  grad_clip: 1.0
+  losses:
+    dyn_cl:
+      scheduler:
+        name: const
+        init_value: 1.0
+      fn_margin: null
+      temperature: 0.2
+      metric:
+        name: squared_euclidean
+      loss_kw:
+        name: full_infonce
+  odeint:
+    method: rk4
+  visualize:
+    plot_every: 100
+    coord_style:
+      show: false
+      style: default
+      field_subsample: 8
+    phase_style:
+      grid: false
+      show: false
+      style: default
+      field_subsample: 8
+      length: *dt
+    coeff_style:
+      show: false
+      style: default
+      cmap: viridis
+      min_val: 0.1
+      size: 0.4
+      colorbar: true
+      balanced: true
+      fontsize: 6
+
+checkpoint: false
+
+logging:
+  log_msg: DYSCO smoke run
+  log_file: train.log
+  log_level: info
+  log_git_info: false
+  tb_logger:
+    save_dir: log/smoke
+    name: lorenz
+
+trainer:
+  max_epochs: 1
+  accelerator: cpu
+  devices: 1
+  enable_progress_bar: false
+  enable_model_summary: false
+  log_every_n_steps: 1
+  check_val_every_n_epoch: 10
+  limit_train_batches: 1
+  limit_val_batches: 0
+  num_sanity_val_steps: 0
+  deterministic: true

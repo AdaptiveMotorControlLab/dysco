@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dysco-dynamics"
+version = "0.1.0"
+description = "Learn latent dynamical systems from aligned, noisy observations"
+requires-python = ">=3.11"
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [{name = "Paolo Muratore"}, {name = "Mackenzie Weygandt Mathis"}]
+dependencies = [
+    "torch>=2.9", "torchdiffeq", "einops>=0.6", "numpy", "sympy>=1.14",
+    "lightning>=2.4", "torcheval", "tensorboard", "tqdm", "pyyaml",
+    "scipy", "matplotlib", "pillow",
+]
+
+[project.urls]
+Homepage = "https://adaptivemotorcontrollab.github.io/dysco/"
+Repository = "https://github.com/AdaptiveMotorControlLab/dysco"
+Paper = "https://arxiv.org/abs/2606.13260"
+
+[project.scripts]
+dysco-train = "dysco.train:main"
+
+[tool.setuptools.packages.find]
+include = ["dysco", "dysco.*"]

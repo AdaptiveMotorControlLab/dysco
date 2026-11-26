@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "Please cite the DYSCO paper when using this software."
+title: DYSCO
+type: software
+version: 0.1.0
+license: Apache-2.0
+repository-code: https://github.com/AdaptiveMotorControlLab/dysco
+authors:
+  - family-names: Muratore
+    given-names: Paolo
+  - family-names: Mathis
+    given-names: Mackenzie Weygandt
+preferred-citation:
+  type: conference-paper
+  title: Extracting Governing Equations from Latent Dynamics via Multi-View Contrastive Learning
+  authors:
+    - family-names: Muratore
+      given-names: Paolo
+    - family-names: Mathis
+      given-names: Mackenzie Weygandt
+  year: 2026
+  conference:
+    name: Advances in Neural Information Processing Systems
+  url: https://arxiv.org/abs/2606.13260

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DYSCO · Extracting Governing Equations from Latent Dynamics</title>
+  <meta name="description" content="Learn an encoder and a symbolic dynamical system from repeated noisy observations. Explore DYSCO’s phase portraits, motor-cortical results and Python examples.">
+  <link rel="stylesheet" href="style.css"><script src="page.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap" aria-label="Project navigation">
+    <a class="brand" href="#main">DYSCO</a>
+    <div class="navlinks"><a href="#method">Method</a><a href="#results">Results</a><a href="#code">Code</a><a href="#cite">Cite</a></div>
+    <button id="theme" type="button" hidden>Dark theme</button>
+  </nav></header>
+  <main id="main">
+    <div class="hero wrap">
+      <div class="intro">
+        <p class="eyebrow">NeurIPS 2026</p>
+        <h1>Extracting Governing Equations from Latent Dynamics via Multi-View Contrastive Learning</h1>
+        <p class="authors">Paolo Muratore <span>·</span> Mackenzie Weygandt Mathis</p>
+        <p class="affil">EPFL</p>
+        <p class="lead">DYSCO learns how a hidden system moves from repeated, noisy measurements. It returns an encoder for the latent state and a differential equation for its motion.</p>
+        <div class="actions"><a class="primary" href="https://arxiv.org/abs/2606.13260">Read the paper</a><a href="https://github.com/AdaptiveMotorControlLab/dysco">GitHub</a></div>
+      </div>
+      <figure class="atlas">
+        <div class="atlas-title"><h2>Phase portraits</h2><label for="system">System <select id="system" disabled>
+          <option value="lorenz">Lorenz</option><option value="winner-take-all">Winner-take-all</option><option value="duffing">Duffing</option><option value="double-well">Double well</option>
+        </select></label></div>
+        <div class="portraits">
+          <div><img id="reference" src="assets/lorenz-reference.webp" alt="Ground-truth Lorenz trajectories"><span>Ground truth</span></div>
+          <div><img id="recovered" src="assets/lorenz-recovered.webp" alt="Affine-aligned recovered Lorenz trajectories"><span>DYSCO recovery</span></div>
+        </div>
+        <figcaption>Observed through Poisson noise. A fitted affine map places the learned field in the reference coordinates for comparison. <a href="assets/phase-portraits.webp">Full paper figure</a></figcaption>
+      </figure>
+    </div>
+    <section id="method" class="wrap section">
+      <div class="section-intro"><h2>From views to equations</h2><p>Two recordings can disagree at a single time point and still reveal the same underlying trajectory.</p></div>
+      <div class="steps">
+        <article><h3>Align the views</h3><p>Start with recordings of the same process on a shared time grid. Each view carries its own observation noise. A shared encoder maps each observation to a latent state.</p></article>
+        <article><h3>Compare trajectories</h3><p>Integrate a candidate field forward from one endpoint and backward from the other. A contrastive loss scores time-matched states across views against sampled alternatives.</p></article>
+        <article><h3>Read the field</h3><p>The coefficients of the learned basis give an equation for each latent coordinate. Under the paper’s assumptions, the state and dynamics are identifiable up to a common affine change of coordinates.</p></article>
+      </div>
+      <figure class="plate"><a href="assets/method.webp"><img loading="lazy" src="assets/method.webp" alt="Method diagram showing the latent dynamics, noisy observation channel, learned encoder and contrastive integration paths."></a></figure>
+    </section>
+    <section id="results" class="wrap section">
+      <div class="section-intro"><h2>What do extra views buy?</h2><p>In the Lorenz experiment, extra views improve estimates of the state and its derivative. Field recovery is the harder measurement.</p></div>
+      <div class="table-wrap"><table>
+        <caption>Gaussian observations of Lorenz · mean across three fits per condition</caption>
+        <thead><tr><th scope="col" rowspan="2">Views</th><th scope="colgroup" colspan="2">Resampled noise</th><th scope="colgroup" colspan="2">Fixed noise per view</th></tr>
+          <tr><th scope="col">State R²</th><th scope="col">Field R²</th><th scope="col">State R²</th><th scope="col">Field R²</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1</th><td>0.925</td><td>0.748</td><td>0.923</td><td>0.749</td></tr>
+          <tr><th scope="row">2</th><td>0.935</td><td>0.759</td><td>0.935</td><td>0.757</td></tr>
+          <tr><th scope="row">4</th><td>0.956</td><td>0.828</td><td>0.941</td><td>0.771</td></tr>
+          <tr><th scope="row">8</th><td>0.959</td><td>0.829</td><td>0.958</td><td>0.832</td></tr>
+        </tbody></table></div>
+      <div class="neural"><div><h2>Rotations in motor cortex</h2>
+        <p>In MC_Maze, 137 neurons were recorded while a macaque reached. Movement-aligned repeats provided approximate views of each reach condition. A six-dimensional model learned a rotational component of the population dynamics.</p>
+        <p>Adding the learned field to the latent state raised held-out single-trial velocity R² from <strong>0.267 to 0.402</strong> with a linear readout and from <strong>0.545 to 0.649</strong> with a quadratic readout.</p>
+      </div><figure class="plate"><a href="assets/motor-cortex.webp"><img src="assets/motor-cortex.webp" loading="lazy" alt="Held-out motor-cortical trajectories, rotational projections, skew-to-full fit ratios and hand-velocity decoding scores."></a><figcaption>Camera-ready manuscript · MC_Maze. Select the figure to inspect the axes.</figcaption></figure></div>
+    </section>
+    <section id="code" class="wrap section">
+      <div class="section-intro"><h2>Fit your own recordings</h2><p>Stack time-aligned repetitions as <code>(view, time, feature)</code>. Supply the sampling interval in the time units you want for the learned equation.</p></div>
+      <pre><code>from dysco import fit
+
+model = fit(views, dt=0.05, latent_dim=2)
+z = model.encode(views[0])
+forecast = model.rollout(z[0], steps=10)
+print(*model.equations(), sep="\n")</code></pre>
+      <div class="actions"><a class="primary" href="https://github.com/AdaptiveMotorControlLab/dysco#installation">Install DYSCO</a><a href="https://github.com/AdaptiveMotorControlLab/dysco/blob/main/examples/oscillator.py">Oscillator example</a><a href="https://github.com/AdaptiveMotorControlLab/dysco/blob/main/examples/controlled.py">Observed inputs</a><a href="https://github.com/AdaptiveMotorControlLab/CEBRA/pull/317">CEBRA draft PR</a></div>
+    </section>
+    <section id="cite" class="wrap section"><div class="cite-head"><h2>Cite the paper</h2><button id="copy" hidden>Copy BibTeX</button></div>
+      <pre><code id="bibtex">@inproceedings{muratore2026dysco,
+  author = {Muratore, Paolo and Mathis, Mackenzie Weygandt},
+  title = {Extracting Governing Equations from Latent Dynamics
+           via Multi-View Contrastive Learning},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year = {2026},
+  url = {https://arxiv.org/abs/2606.13260}
+}</code></pre><span id="copy-status" class="sr" role="status"></span></section>
+  </main>
+  <footer><div class="wrap"><span>DYSCO · EPFL</span><a href="https://github.com/AdaptiveMotorControlLab">Adaptive Motor Control Lab</a></div></footer>
+</body></html>

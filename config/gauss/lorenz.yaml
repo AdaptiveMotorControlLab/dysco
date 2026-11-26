@@ -1,0 +1,209 @@
+# Overall variables
+dt: &dt 0.01
+seed: &seed 42
+seq_len: &seq_len 8
+pad_len: &pad_len 4
+latent_dim: &latent_dim 3
+visible_dim: &visible_dim 256
+diffusion: &diffusion 0.5
+
+rho: &rho 28.0
+beta: &beta 2.667
+sigma: &sigma 10.0
+
+# * Dynamical System
+dataset:
+  root_dir: data/ds/lorenz
+  recompute: false  # Set to True to recompute data
+  sys_config:
+    name: lorenz
+    rho: *rho
+    beta: *beta
+    sigma: *sigma
+  data_config:
+    train:
+      traj:
+        pattern: train/*.pt
+        seq_len: *seq_len
+        pad_len: *pad_len
+      generate:
+        dt: *dt
+        x0:
+          - [+10.0, +10.0, +10.0]
+          - [+2.0, -2.0, +2.0]
+          - [+3.0, +3.0, -3.0]
+          - [-1.0, +1.0, -1.0]
+          - [-2.0, -2.0, +2.0]
+          - [-3.0, +3.0, +3.0]
+        num_steps: 65536
+        warmup: 0
+        noise: *diffusion
+      loader:
+        shuffle: True
+        drop_last: true
+        pin_memory: True
+        batch_size: 4096
+        persistent_workers: True
+        prefetch_factor: 4
+        num_workers: 8
+        in_order: False
+    val:
+      traj:
+        pattern: val/*.pt
+        seq_len: *seq_len
+        pad_len: *pad_len
+      generate:
+        dt: *dt
+        x0:
+          - [1.0, -1.0, 1.0]
+        num_steps: 8192
+        warmup: 256
+        odeint_kw:
+          method: 'dopri5'
+          atol: 0.001
+          options:
+            max_num_steps: 200
+      loader:
+        shuffle: False
+        drop_last: False
+        pin_memory: True
+        persistent_workers: True
+        batch_size: 4096
+        num_workers: 8
+
+observer:
+  delay_embedding:
+    enabled: False
+    window_size: 1
+    num_samples: 1
+  # * Mixing Function
+  mixing_function:
+    name: mlp
+    inp_dim: *latent_dim
+    out_dim: *visible_dim
+    num_samp: 50
+    hid_dim:
+      - 64
+      - 64
+      - 64
+      - 64
+    use_bias: True
+  # * Measurement Model
+  measurement_model:
+    name: gaussian
+    sigma: 0.2
+    inp_dim: *visible_dim
+    noise_mode: annealed
+    num_views: 2
+    standardize: True
+
+# * Encoder
+encoder:
+  name: mlp
+  inp_dim: auto
+  out_dim: *latent_dim
+  activation: 'GELU'
+  use_bias: True
+  input_norm: 'gaussian-norm'
+  transform: 'id'
+  normalize: True
+  smoothing: *pad_len
+  hid_dim:
+    - 64
+    - 64
+    - 64
+    - 64
+
+decoder:
+  name: none
+  inp_dim: *latent_dim
+  out_dim: *visible_dim
+
+# * Functional Basis
+basis:
+  polynomial:
+    n_dim: *latent_dim
+    order: 2
+    use_l0: False
+    bias: True
+    lat_dim: 32
+    hid_dim:
+      - 128
+      - 128
+
+# * Scalar Potential
+potential:
+  name: none
+  inp_dim: *latent_dim
+
+# * DYSCO 🪩
+dysco:
+  dt: *dt
+  seq_len: *seq_len
+  learning_rate: 1e-4
+  weight_decay: 1e-4
+  grad_clip: 1.0
+  # * ---- Loss parameters ---- *
+  losses:
+    # * Contrastive
+    dyn_cl:
+      scheduler:
+        name: const
+        init_value: 1.0
+      fn_margin: null
+      temperature: 0.2
+      metric:
+        name: 'squared_euclidean'
+      loss_kw:
+        name: full_infonce
+  # * ODE Integration parameters
+  odeint:
+    method: 'rk4'
+  # * Visualization parameters
+  visualize:
+    plot_every: 10
+    coord_style:
+      show: False
+      style: "dark_background"
+      field_subsample: 32
+    phase_style:
+      grid: False
+      show: False
+      style: "dark_background"
+      field_subsample: 32
+      length: *dt
+    coeff_style:
+      show: False
+      style: "dark_background"
+      cmap: "managua"
+      min_val: 0.1
+      size: 0.4
+      colorbar: True
+      balanced: True
+      fontsize: 6
+
+# * Training/Logging parameters
+checkpoint:
+  dirpath: data/ckpt/dysco/gauss/lorenz
+  save_top_k: 1
+  monitor: 'val_dyn_cl'
+  mode: 'min'
+  save_last: True
+  filename: best-{epoch}-{val_dyn_cl:.2f}
+
+logging:
+  log_msg: TRAINING OF DYSCO MODEL ON SYSTEM (GAUSSIAN)
+  log_file: train.log
+  log_level: info
+  tb_logger:
+    save_dir: log/dysco/gauss
+    name: lorenz
+
+trainer:
+  max_epochs: 200
+  devices: 1
+  accelerator: gpu
+  enable_progress_bar: False
+  log_every_n_steps: 16
+  check_val_every_n_epoch: 10
+  deterministic: True
