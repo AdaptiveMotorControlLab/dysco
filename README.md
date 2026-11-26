@@ -8,7 +8,12 @@ DYSCO learns a shared encoder and a continuous-time vector field from multiple n
 
 [Project page](https://adaptivemotorcontrollab.github.io/dysco/) · [NeurIPS poster](https://neurips.cc/virtual/2026/loc/sydney/poster/155982) · [Paper on arXiv](https://arxiv.org/abs/2606.13260) · [Runnable examples](examples)
 
-![Ground-truth phase portraits above their affine-aligned DYSCO reconstructions for Lorenz, winner-take-all, Duffing and double-well systems.](site/assets/phase-portraits.webp)
+Play back a held-out reach and its decoded hand path, or compare the true and inferred states of four synthetic systems on the same clock. [Motor-cortex playback](https://adaptivemotorcontrollab.github.io/dysco/#neural) · [Synthetic-system playback](https://adaptivemotorcontrollab.github.io/dysco/#systems)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/assets/dark/phase-portraits.webp">
+  <img src="site/assets/phase-portraits.webp" alt="Ground-truth phase portraits above their affine-aligned DYSCO reconstructions for Lorenz, winner-take-all, Duffing and double-well systems.">
+</picture>
 
 ## Installation
 

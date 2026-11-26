@@ -1,27 +1,45 @@
-const system = document.getElementById("system");
-system.disabled = false;
-system.addEventListener("change", () => {
-  for (const kind of ["reference", "recovered"]) {
-    const image = document.getElementById(kind);
-    image.src = `assets/${system.value}-${kind}.webp`;
-    image.alt = `${kind === "reference" ? "Ground-truth" : "Affine-aligned recovered"} ${system.selectedOptions[0].text} trajectories`;
-  }
-});
+const themeButtons = document.querySelectorAll("[data-theme-choice]");
+const themedSources = document.querySelectorAll("picture source[data-dark]");
+const figureLinks = document.querySelectorAll("a[data-dark-href]");
 
-const theme = document.getElementById("theme");
-function setTheme(value) {
-  document.documentElement.dataset.theme = value;
-  theme.textContent = value === "dark" ? "Light theme" : "Dark theme";
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#0c0c16" : "#ffffff";
+  for (const source of themedSources) source.media = dark ? "all" : "not all";
+  for (const link of figureLinks) link.href = dark ? link.dataset.darkHref : link.dataset.lightHref;
+  for (const button of themeButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.themeChoice === theme));
+  }
+  document.dispatchEvent(new Event("dysco-theme"));
 }
-let preference;
-try { preference = localStorage.getItem("dysco-theme"); } catch {}
-setTheme(preference || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-theme.hidden = false;
-theme.addEventListener("click", () => {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  setTheme(next);
-  try { localStorage.setItem("dysco-theme", next); } catch {}
-});
+
+applyTheme(document.documentElement.dataset.theme);
+document.querySelector(".themes").hidden = false;
+for (const button of themeButtons) {
+  button.addEventListener("click", () => {
+    const choice = button.dataset.themeChoice;
+    applyTheme(choice);
+    try { localStorage.setItem("dysco-theme", choice); } catch {}
+  });
+}
+
+const evidenceText = {
+  decoding: "For a quadratic readout, adding the learned field to the neural state raises held-out single-trial velocity R² from 0.545 to 0.649. With a linear readout, it rises from 0.267 to 0.402.",
+  rotation: "A two-dimensional plane in the six-dimensional neural state rotates at 0.83 Hz. The off-diagonal coefficients −4.67 and +5.59 drive the rotation.",
+  views: "Under resampled Gaussian noise, going from one to four views raises mean Lorenz field recovery from 0.748 to 0.828. The curves summarize peak validation scores across three fits.",
+  baselines: "The largest advantage in vector-field recovery appears under Poisson observations. Compare outlined state scores and filled field scores across DCL, SINDy-AE, RP-GSSM and DYSCO."
+};
+function showEvidence(key) {
+  document.getElementById("result-text").textContent = evidenceText[key];
+  for (const item of document.querySelectorAll("[data-evidence]")) item.hidden = item.dataset.evidence !== key;
+  for (const button of document.querySelectorAll("[data-result]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.result === key));
+  }
+}
+for (const b of document.querySelectorAll("[data-result]")) b.addEventListener("click", () => showEvidence(b.dataset.result));
+document.getElementById("result-choices").hidden = false;
+showEvidence("decoding");
 
 const copy = document.getElementById("copy");
 if (navigator.clipboard) {
